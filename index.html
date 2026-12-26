@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مدرب البيانو</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --surface: #141b29;
+    --surface-2: #1c2538;
+    --border: #26324a;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.22);
+    --green-border: #22c55e;
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.22);
+    --red-border: #ef4444;
+    --amber: #f59e0b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100%;
+    padding: 8px;
+    gap: 6px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* Top slim bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .song-select {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: clamp(0.8rem, 3.6vw, 0.95rem);
+    font-weight: 700;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .song-select:focus {
+    border-color: var(--accent);
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.93);
+  }
+
+  .icon-btn.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent);
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    height: 4px;
+    background: var(--surface-2);
+    border-radius: 99px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--green);
+    transition: width 0.25s ease;
+  }
+
+  /* Upcoming note sequence strip (LTR so piano order stays natural) */
+  .strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    direction: ltr;
+    flex-shrink: 0;
+    min-height: 32px;
+    overflow: hidden;
+  }
+
+  .pill {
+    font-variant-numeric: tabular-nums;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: clamp(0.75rem, 3.8vw, 0.92rem);
+    font-weight: 800;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+
+  .pill.done {
+    color: var(--green);
+    border-color: rgba(34, 197, 94, 0.35);
+    background: rgba(34, 197, 94, 0.08);
+    opacity: 0.7;
+  }
+
+  .pill.current {
+    color: #fff;
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent);
+    transform: scale(1.08);
+  }
+
+  .pill.next-1 {
+    color: var(--text);
+    opacity: 0.85;
+  }
+
+  /* HUGE Center Hero Card */
+  .hero {
+    flex: 1;
+    min-height: 110px;
+    background: var(--surface);
+    border: 3px solid var(--border);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+    gap: 2px;
+    padding: 6px;
+  }
+
+  .hero.state-correct {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+    transform: scale(1.02);
+  }
+
+  .hero.state-wrong {
+    background: var(--red-bg);
+    border-color: var(--red-border);
+    animation: shake 0.24s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .step-badge {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: clamp(0.68rem, 3vw, 0.82rem);
+    font-weight: 700;
+    color: var(--muted);
+    direction: ltr;
+  }
+
+  .mic-dot-wrap {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .mic-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #475569;
+    transition: background 0.15s ease;
+  }
+
+  .mic-dot.on {
+    background: var(--green);
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+    animation: pulse 1.4s infinite;
+  }
+
+  .mic-dot.hearing {
+    background: var(--accent);
+    box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.35);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  .target-note {
+    direction: ltr;
+    font-size: clamp(3.6rem, 25vw, 7.6rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    color: var(--text);
+    text-align: center;
+    transition: color 0.12s ease;
+  }
+
+  .hero.state-correct .target-note {
+    color: var(--green);
+  }
+
+  .hero.state-wrong .target-note {
+    color: var(--red);
+  }
+
+  .arabic-name {
+    font-size: clamp(0.85rem, 4.2vw, 1.25rem);
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.1;
+  }
+
+  .heard-badge {
+    margin-top: 4px;
+    direction: ltr;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: clamp(0.78rem, 3.8vw, 1rem);
+    font-weight: 800;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .heard-badge.ok {
+    color: var(--green);
+    border-color: var(--green-border);
+    background: rgba(34, 197, 94, 0.14);
+  }
+
+  .heard-badge.bad {
+    color: #fca5a5;
+    border-color: var(--red-border);
+    background: rgba(239, 68, 68, 0.18);
+  }
+
+  /* Mini sound level bar inside hero bottom */
+  .level-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: transparent;
+  }
+
+  .level-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.06s linear;
+  }
+
+  /* Optional compact test keys row (toggleable in settings) */
+  .test-keys {
+    display: none;
+    gap: 3px;
+    direction: ltr;
+    flex-shrink: 0;
+  }
+
+  .test-keys.show {
+    display: flex;
+  }
+
+  .tkey {
+    flex: 1;
+    height: 36px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-weight: 900;
+    font-size: clamp(0.68rem, 3.2vw, 0.84rem);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tkey:active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Bottom slim controls */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mic-btn {
+    flex: 1;
+    height: 44px;
+    border-radius: 12px;
+    border: none;
+    background: var(--accent);
+    color: #082f49;
+    font-family: inherit;
+    font-size: clamp(0.9rem, 4.2vw, 1.05rem);
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+
+  .mic-btn:active {
+    transform: scale(0.97);
+  }
+
+  .mic-btn.listening {
+    background: var(--red);
+    color: #fff;
+  }
+
+  .ctrl-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s ease, border-color 0.15s ease;
+  }
+
+  .ctrl-btn:active {
+    transform: scale(0.93);
+    border-color: var(--accent);
+  }
+
+  /* Completion Overlay inside Hero */
+  .done-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 15, 23, 0.94);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    text-align: center;
+    z-index: 5;
+  }
+
+  .done-overlay.show {
+    display: flex;
+  }
+
+  .done-title {
+    font-size: clamp(1.4rem, 7vw, 2rem);
+    font-weight: 900;
+    color: var(--green);
+  }
+
+  .done-stat {
+    font-size: clamp(0.9rem, 4vw, 1.1rem);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .done-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .done-btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .done-btn.primary {
+    background: var(--green);
+    color: #052e16;
+    border-color: var(--green);
+  }
+
+  /* Settings Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    z-index: 50;
+  }
+
+  .modal-backdrop.show {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 320px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .setting-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .setting-col input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .toggle {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+  }
+
+  .toggle.on {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+  }
+
+  .toggle.on::after {
+    transform: translateX(18px);
+  }
+
+  /* Compact toast for errors */
+  .toast {
+    position: fixed;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #7f1d1d;
+    color: #fecaca;
+    border: 1px solid #ef4444;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: none;
+    z-index: 60;
+    text-align: center;
+    max-width: 92%;
+  }
+
+  .toast.show {
+    display: block;
+  }
+
+  .perm-msg {
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+
+  .perm-msg.err {
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fecaca;
+    background: rgba(239, 68, 68, 0.12);
+  }
+
+  .perm-tip {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .perm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .perm-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .perm-btn.primary {
+    background: var(--accent);
+    color: #082f49;
+    border-color: var(--accent);
+  }
+
+  .perm-state-pill {
+    font-size: 0.75rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .perm-state-pill.ok { color: var(--green); border-color: rgba(34,197,94,0.4); }
+  .perm-state-pill.bad { color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+
+  /* Extra compact height tuning for tiny floating windows */
+  @media (max-height: 330px) {
+    .app { padding: 5px; gap: 4px; }
+    .icon-btn { width: 30px; height: 30px; }
+    .song-select { padding: 4px 8px; font-size: 0.78rem; }
+    .strip { min-height: 24px; }
+    .pill { padding: 2px 6px; font-size: 0.7rem; }
+    .mic-btn, .ctrl-btn { height: 36px; }
+    .ctrl-btn { width: 36px; }
+    .target-note { font-size: clamp(2.8rem, 22vw, 4.8rem); }
+    .arabic-name { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <select id="songSelect" class="song-select" aria-label="اختر الأغنية"></select>
+    <button id="settingsBtn" class="icon-btn" aria-label="الإعدادات" title="الإعدادات">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="progress-wrap">
+    <div id="progressFill" class="progress-fill"></div>
+  </div>
+
+  <!-- Upcoming Sequence Strip -->
+  <div id="strip" class="strip"></div>
+
+  <!-- Main Huge Target Card -->
+  <div id="hero" class="hero">
+    <div id="stepBadge" class="step-badge">1 / 14</div>
+    <div class="mic-dot-wrap">
+      <span id="micDot" class="mic-dot"></span>
+    </div>
+
+    <div id="targetNote" class="target-note">C4</div>
+    <div id="arabicName" class="arabic-name">دو</div>
+    <div id="heardBadge" class="heard-badge">--</div>
+
+    <div class="level-bar"><div id="levelFill" class="level-fill"></div></div>
+
+    <!-- Done Overlay -->
+    <div id="doneOverlay" class="done-overlay">
+      <div class="done-title">ممتاز!</div>
+      <div id="doneStat" class="done-stat">الدقة: 100%</div>
+      <div class="done-actions">
+        <button id="replayBtn" class="done-btn primary">مرة ثانية</button>
+        <button id="nextSongBtn" class="done-btn">التالية</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Test Keyboard (for silent testing / no-mic fallback) -->
+  <div id="testKeys" class="test-keys"></div>
+
+  <!-- Bottom Slim Controls -->
+  <div class="controls">
+    <button id="micBtn" class="mic-btn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+        <line x1="12" y1="19" x2="12" y2="23"></line>
+        <line x1="8" y1="23" x2="16" y2="23"></line>
+      </svg>
+      <span id="micBtnText">اسمع</span>
+    </button>
+
+    <button id="playNoteBtn" class="ctrl-btn" aria-label="سماع النغمة" title="سماع النغمة">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      </svg>
+    </button>
+
+    <button id="skipBtn" class="ctrl-btn" aria-label="تخطي" title="تخطي">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="5 4 15 12 5 20 5 4"></polygon>
+        <line x1="19" y1="5" x2="19" y2="19"></line>
+      </svg>
+    </button>
+
+    <button id="resetBtn" class="ctrl-btn" aria-label="إعادة" title="إعادة">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>الإعدادات</span>
+      <button id="closeSettingsBtn" class="icon-btn" aria-label="إغلاق">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="setting-row">
+      <span>تجاهل الرقم (مثال: C4 = C5)</span>
+      <div id="toggleOctave" class="toggle" role="switch" aria-checked="false"></div>
+    </div>
+
+    <div class="setting-row">
+      <span>إظهار الأسماء (دو ري مي)</span>
+      <div id="toggleArabic" class="toggle on" role="switch" aria-checked="true"></div>
+    </div>
+
+    <div class="setting-row">
+      <span>أزرار تجربة (بدون مايك)</span>
+      <div id="toggleTestKeys" class="toggle" role="switch" aria-checked="false"></div>
+    </div>
+
+    <div class="setting-col">
+      <div class="setting-row">
+        <span>حساسية الصوت</span>
+        <span id="sensLabel">متوسط</span>
+      </div>
+      <input id="sensSlider" type="range" min="1" max="5" step="1" value="3">
+    </div>
+
+    <div class="setting-row">
+      <span>إذن الميكروفون</span>
+      <span id="permStatePill" class="perm-state-pill">غير معروف</span>
+    </div>
+
+    <button id="reqPermFromSettingsBtn" class="perm-btn primary" type="button">طلب إذن الميكروفون</button>
+  </div>
+</div>
+
+<!-- Mic Permission Modal -->
+<div id="permModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>إذن الميكروفون</span>
+      <button id="closePermBtn" class="icon-btn" aria-label="إغلاق">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div id="permMsg" class="perm-msg">لازم تسمح بالمايكروفون لحتى الصفحة تسمع نغمات البيانو.</div>
+    <div class="perm-tip">
+      على شاومي / Chrome: إذا ما طلع لك سؤال السماح، افتح الملف بمتصفح Chrome ← اضغط علامة القفل أو القائمة جنب العنوان ← الأذونات ← الميكروفون ← سماح.
+    </div>
+    <div class="perm-actions">
+      <button id="retryPermBtn" class="perm-btn primary" type="button">طلب إذن الميكروفون الآن</button>
+      <button id="enableKeysFallbackBtn" class="perm-btn" type="button">تشغيل أزرار تجربة مؤقتاً</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  // ===== Data: Simple Beginner Songs (White Keys Only) =====
+  const SONGS = [
+    {
+      id: "twinkle",
+      name: "نجمة صغيرة",
+      notes: ["C4","C4","G4","G4","A4","A4","G4","F4","F4","E4","E4","D4","D4","C4"]
+    },
+    {
+      id: "scale",
+      name: "سلم بسيط (سهل جداً)",
+      notes: ["C4","D4","E4","F4","G4","A4","B4","C5","C5","B4","A4","G4","F4","E4","D4","C4"]
+    },
+    {
+      id: "joy",
+      name: "نشيد الفرح",
+      notes: ["E4","E4","F4","G4","G4","F4","E4","D4","C4","C4","D4","E4","E4","D4","D4"]
+    },
+    {
+      id: "bday",
+      name: "عيد ميلاد سعيد",
+      notes: ["C4","C4","D4","C4","F4","E4","C4","C4","D4","C4","G4","F4"]
+    },
+    {
+      id: "mary",
+      name: "أغنية مريم",
+      notes: ["E4","D4","C4","D4","E4","E4","E4","D4","D4","D4","E4","G4","G4"]
+    },
+    {
+      id: "jingle",
+      name: "جرس العيد",
+      notes: ["E4","E4","E4","E4","E4","E4","E4","G4","C4","D4","E4","F4","F4","F4","F4","F4","E4","E4","E4","E4","D4","D4","E4","D4","G4"]
+    },
+    {
+      id: "frere",
+      name: "نغمة قصيرة مكررة",
+      notes: ["C4","D4","E4","C4","C4","D4","E4","C4","E4","F4","G4","E4","F4","G4"]
+    }
+  ];
+
+  const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const ARABIC_SOLFEGE = {
+    "C": "دو",
+    "C#": "دو#",
+    "D": "ري",
+    "D#": "ري#",
+    "E": "مي",
+    "F": "فا",
+    "F#": "فا#",
+    "G": "صول",
+    "G#": "صول#",
+    "A": "لا",
+    "A#": "لا#",
+    "B": "سي"
+  };
+
+  // ===== Settings (wrapped in try/catch for Canvas safety) =====
+  let settings = {
+    ignoreOctave: false,
+    showArabic: true,
+    showTestKeys: false,
+    sensitivity: 3 // 1 (less sensitive / higher threshold) to 5 (most sensitive)
+  };
+  try {
+    const saved = localStorage.getItem("piano_trainer_cfg_v1");
+    if (saved) settings = { ...settings, ...JSON.parse(saved) };
+  } catch (_) {}
+
+  function saveSettings() {
+    try { localStorage.setItem("piano_trainer_cfg_v1", JSON.stringify(settings)); } catch (_) {}
+  }
+
+  // RMS thresholds per sensitivity level (1..5)
+  const RMS_THRESHOLDS = [0, 0.045, 0.030, 0.018, 0.011, 0.006];
+  const SENS_LABELS = ["", "منخفض", "هادئ", "متوسط", "عالي", "عالي جداً"];
+
+  // ===== State =====
+  let songIdx = 0;
+  let noteIdx = 0;
+  let wrongCount = 0;
+  let finished = false;
+  let isAdvancing = false;
+  let advanceTimer = null;
+  let wrongTimer = null;
+  let toastTimer = null;
+
+  // Audio / Pitch detection state
+  let audioCtx = null;
+  let synthCtx = null;
+  let analyser = null;
+  let micStream = null;
+  let sourceNode = null;
+  let rafId = null;
+  let listening = false;
+  let audioBuf = null;
+
+  // Debounce & repeat-note protection
+  let candidateNote = null;
+  let candidateFrames = 0;
+  let lastAcceptedNote = null;
+  let lastAcceptedTime = 0;
+  let sawSilenceSinceAccept = true;
+  let lastWrongShown = "";
+  let lastWrongTime = 0;
+
+  // ===== DOM Elements =====
+  const songSelect = document.getElementById("songSelect");
+  const stripEl = document.getElementById("strip");
+  const progressFill = document.getElementById("progressFill");
+  const heroEl = document.getElementById("hero");
+  const stepBadge = document.getElementById("stepBadge");
+  const micDot = document.getElementById("micDot");
+  const targetNoteEl = document.getElementById("targetNote");
+  const arabicNameEl = document.getElementById("arabicName");
+  const heardBadge = document.getElementById("heardBadge");
+  const levelFill = document.getElementById("levelFill");
+  const doneOverlay = document.getElementById("doneOverlay");
+  const doneStat = document.getElementById("doneStat");
+  const replayBtn = document.getElementById("replayBtn");
+  const nextSongBtn = document.getElementById("nextSongBtn");
+  const micBtn = document.getElementById("micBtn");
+  const micBtnText = document.getElementById("micBtnText");
+  const playNoteBtn = document.getElementById("playNoteBtn");
+  const skipBtn = document.getElementById("skipBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const testKeysEl = document.getElementById("testKeys");
+  const settingsBtn = document.getElementById("settingsBtn");
+  const settingsModal = document.getElementById("settingsModal");
+  const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+  const toggleOctave = document.getElementById("toggleOctave");
+  const toggleArabic = document.getElementById("toggleArabic");
+  const toggleTestKeys = document.getElementById("toggleTestKeys");
+  const sensSlider = document.getElementById("sensSlider");
+  const sensLabel = document.getElementById("sensLabel");
+  const toastEl = document.getElementById("toast");
+  const permModal = document.getElementById("permModal");
+  const closePermBtn = document.getElementById("closePermBtn");
+  const permMsg = document.getElementById("permMsg");
+  const retryPermBtn = document.getElementById("retryPermBtn");
+  const enableKeysFallbackBtn = document.getElementById("enableKeysFallbackBtn");
+  const permStatePill = document.getElementById("permStatePill");
+  const reqPermFromSettingsBtn = document.getElementById("reqPermFromSettingsBtn");
+
+  // ===== Helpers =====
+  function noteToFreq(note) {
+    const match = /^([A-G]#?)(\d)$/.exec(note);
+    if (!match) return 440;
+    const semitone = NOTE_NAMES.indexOf(match[1]);
+    const octave = parseInt(match[2], 10);
+    const midi = (octave + 1) * 12 + semitone;
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function noteLetter(note) {
+    return note.replace(/\d+$/, "");
+  }
+
+  function freqToNoteInfo(freq) {
+    if (!freq || freq < 60 || freq > 2200) return null;
+    const midiFloat = 69 + 12 * Math.log2(freq / 440);
+    const midi = Math.round(midiFloat);
+    const cents = Math.round((midiFloat - midi) * 100);
+    const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+    const octave = Math.floor(midi / 12) - 1;
+    return {
+      note: name + octave,
+      letter: name,
+      octave,
+      midi,
+      cents
+    };
+  }
+
+  function showToast(msg, ms = 2600) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), ms);
+  }
+
+  // ===== Synthesized Piano Hint Tone =====
+  function playHintNote(note) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!synthCtx) synthCtx = new AC();
+      if (synthCtx.state === "suspended") synthCtx.resume();
+
+      const now = synthCtx.currentTime;
+      const freq = noteToFreq(note);
+
+      const osc1 = synthCtx.createOscillator();
+      const osc2 = synthCtx.createOscillator();
+      const gain = synthCtx.createGain();
+
+      osc1.type = "triangle";
+      osc2.type = "sine";
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      const g2 = synthCtx.createGain();
+      g2.gain.setValueAtTime(0.18, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.45, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+      osc1.connect(gain);
+      osc2.connect(g2);
+      g2.connect(gain);
+      gain.connect(synthCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.88);
+      osc2.stop(now + 0.88);
+    } catch (_) {}
+  }
+
+  // ===== Pitch Detection (Normalized Autocorrelation) =====
+  function detectPitch(buf, sampleRate, minRms) {
+    const n = buf.length;
+    let sumSq = 0;
+    for (let i = 0; i < n; i++) sumSq += buf[i] * buf[i];
+    const rms = Math.sqrt(sumSq / n);
+    if (rms < minRms) return { freq: -1, rms };
+
+    // Trim silence from edges
+    const thresh = 0.2;
+    let r1 = 0, r2 = n - 1;
+    for (let i = 0; i < n / 2; i++) {
+      if (Math.abs(buf[i]) < thresh) { r1 = i; break; }
+    }
+    for (let i = 1; i < n / 2; i++) {
+      if (Math.abs(buf[n - i]) < thresh) { r2 = n - i; break; }
+    }
+    const trimmed = buf.subarray(r1, r2);
+    const len = trimmed.length;
+    if (len < 128) return { freq: -1, rms };
+
+    // Compute autocorrelation for valid piano lag range (approx 65Hz to 1600Hz)
+    const minLag = Math.max(2, Math.floor(sampleRate / 1600));
+    const maxLag = Math.min(len - 2, Math.floor(sampleRate / 65));
+    const c = new Float32Array(maxLag + 2);
+
+    for (let lag = minLag - 1; lag <= maxLag + 1; lag++) {
+      let acc = 0;
+      for (let i = 0; i < len - lag; i++) {
+        acc += trimmed[i] * trimmed[i + lag];
+      }
+      c[lag] = acc;
+    }
+
+    // Energy at lag 0 for normalization
+    let zeroLag = 0;
+    for (let i = 0; i < len; i++) zeroLag += trimmed[i] * trimmed[i];
+    if (zeroLag <= 0) return { freq: -1, rms };
+
+    // Find first dip, then global peak after dip
+    let d = minLag;
+    while (d < maxLag && c[d] > c[d + 1]) d++;
+
+    let maxVal = -1;
+    let maxPos = -1;
+    for (let i = d; i <= maxLag; i++) {
+      if (c[i] > maxVal) {
+        maxVal = c[i];
+        maxPos = i;
+      }
+    }
+
+    // Confidence check
+    if (maxPos <= 0 || maxVal / zeroLag < 0.42) {
+      return { freq: -1, rms };
+    }
+
+    // Parabolic interpolation for sub-sample precision
+    const x1 = c[maxPos - 1];
+    const x2 = c[maxPos];
+    const x3 = c[maxPos + 1];
+    const a = (x1 + x3 - 2 * x2) / 2;
+    const b = (x3 - x1) / 2;
+    let T0 = maxPos;
+    if (a !== 0) T0 = maxPos - b / (2 * a);
+
+    return { freq: sampleRate / T0, rms };
+  }
+
+  // ===== Handle Detected Note =====
+  function handleHeardNote(detectedNote, sourceIsTest = false) {
+    if (finished || isAdvancing) return;
+
+    const song = SONGS[songIdx];
+    const target = song.notes[noteIdx];
+    if (!target) return;
+
+    const now = performance.now();
+    const isMatch = settings.ignoreOctave
+      ? noteLetter(detectedNote) === noteLetter(target)
+      : detectedNote === target;
+
+    if (!sourceIsTest) {
+      // Prevent one sustained note from skipping identical repeated notes
+      const sameAsLast = settings.ignoreOctave
+        ? noteLetter(detectedNote) === noteLetter(lastAcceptedNote || "")
+        : detectedNote === lastAcceptedNote;
+
+      if (sameAsLast && !sawSilenceSinceAccept && (now - lastAcceptedTime) < 680) {
+        return;
+      }
+    }
+
+    if (isMatch) {
+      clearTimeout(wrongTimer);
+      heroEl.classList.remove("state-wrong");
+      heroEl.classList.add("state-correct");
+      heardBadge.textContent = detectedNote + " ✓";
+      heardBadge.className = "heard-badge ok";
+
+      lastAcceptedNote = detectedNote;
+      lastAcceptedTime = now;
+      sawSilenceSinceAccept = false;
+      candidateNote = null;
+      candidateFrames = 0;
+      isAdvancing = true;
+
+      clearTimeout(advanceTimer);
+      advanceTimer = setTimeout(() => {
+        heroEl.classList.remove("state-correct");
+        isAdvancing = false;
+        noteIdx++;
+        if (noteIdx >= song.notes.length) {
+          finished = true;
+          render();
+        } else {
+          render();
+        }
+      }, 220);
+    } else {
+      // Throttle repeated red flashes for the exact same wrong note
+      if (!sourceIsTest && detectedNote === lastWrongShown && (now - lastWrongTime) < 380) {
+        return;
+      }
+      lastWrongShown = detectedNote;
+      lastWrongTime = now;
+      wrongCount++;
+
+      heroEl.classList.remove("state-correct");
+      heroEl.classList.remove("state-wrong");
+      // Trigger reflow so shake restarts cleanly
+      void heroEl.offsetWidth;
+      heroEl.classList.add("state-wrong");
+
+      heardBadge.textContent = detectedNote + " ✗";
+      heardBadge.className = "heard-badge bad";
+
+      clearTimeout(wrongTimer);
+      wrongTimer = setTimeout(() => {
+        heroEl.classList.remove("state-wrong");
+      }, 420);
+    }
+  }
+
+  // ===== Mic Loop =====
+  function listenLoop() {
+    if (!listening || !analyser || !audioBuf) return;
+
+    analyser.getFloatTimeDomainData(audioBuf);
+    const minRms = RMS_THRESHOLDS[settings.sensitivity] || 0.018;
+    const { freq, rms } = detectPitch(audioBuf, audioCtx.sampleRate, minRms);
+
+    const lvl = Math.min(100, Math.round(rms * 420));
+    levelFill.style.width = lvl + "%";
+
+    if (freq > 0) {
+      micDot.classList.add("hearing");
+      const info = freqToNoteInfo(freq);
+      if (info && Math.abs(info.cents) <= 38) {
+        if (info.note === candidateNote) {
+          candidateFrames++;
+        } else {
+          candidateNote = info.note;
+          candidateFrames = 1;
+        }
+        // Require 3 steady frames to avoid noise misfires
+        if (candidateFrames === 3) {
+          handleHeardNote(info.note, false);
+        }
+      }
+    } else {
+      micDot.classList.remove("hearing");
+      candidateNote = null;
+      candidateFrames = 0;
+      // Brief drop in volume unlocks repeated identical notes immediately
+      if (rms < minRms * 0.7) {
+        sawSilenceSinceAccept = true;
+      }
+    }
+
+    rafId = requestAnimationFrame(listenLoop);
+  }
+
+  let micPermState = "unknown";
+
+  function updatePermUI(state) {
+    micPermState = state;
+    if (!permStatePill) return;
+    permStatePill.classList.remove("ok", "bad");
+    if (state === "granted") {
+      permStatePill.textContent = "مسموح";
+      permStatePill.classList.add("ok");
+      if (!listening) micBtnText.textContent = "اسمع";
+    } else if (state === "denied") {
+      permStatePill.textContent = "مرفوض";
+      permStatePill.classList.add("bad");
+      if (!listening) micBtnText.textContent = "اسمح بالمايك";
+    } else if (state === "prompt") {
+      permStatePill.textContent = "بانتظار الإذن";
+      if (!listening) micBtnText.textContent = "اسمح بالمايك";
+    } else {
+      permStatePill.textContent = "غير معروف";
+      if (!listening) micBtnText.textContent = "اسمع";
+    }
+  }
+
+  function openPermModal(message, isError = false) {
+    permMsg.textContent = message;
+    permMsg.classList.toggle("err", isError);
+    permModal.classList.add("show");
+  }
+
+  function closePermModal() {
+    permModal.classList.remove("show");
+  }
+
+  async function checkMicPermission() {
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        const status = await navigator.permissions.query({ name: "microphone" });
+        updatePermUI(status.state);
+        status.onchange = () => updatePermUI(status.state);
+        return status.state;
+      }
+    } catch (_) {}
+    updatePermUI("unknown");
+    return "unknown";
+  }
+
+  function legacyGetUserMedia(constraints) {
+    const fn = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+    if (!fn) return null;
+    return new Promise((resolve, reject) => fn.call(navigator, constraints, resolve, reject));
+  }
+
+  async function requestMicStream() {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      // Try clean raw audio first (best for piano pitch detection)
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+      } catch (firstErr) {
+        // Fallback to simple { audio: true } for strict mobile browsers/WebViews
+        if (firstErr && (firstErr.name === "OverconstrainedError" || firstErr.name === "TypeError" || firstErr.name === "NotReadableError")) {
+          return await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+        try {
+          return await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (secondErr) {
+          throw secondErr || firstErr;
+        }
+      }
+    }
+    const legacy = legacyGetUserMedia({ audio: true });
+    if (legacy) return await legacy;
+    const unsupported = new Error("UNSUPPORTED");
+    unsupported.name = "UnsupportedError";
+    throw unsupported;
+  }
+
+  function explainMicError(err) {
+    const name = (err && err.name) ? err.name : "";
+    if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+      updatePermUI("denied");
+      return "تم رفض إذن الميكروفون أو حظره من المتصفح/العارض. اضغط «طلب إذن الميكروفون الآن» أو اسمح بالمايكروفون من إعدادات المتصفح.";
+    }
+    if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+      return "ما تم العثور على ميكروفون في الجهاز.";
+    }
+    if (name === "NotReadableError" || name === "TrackStartError") {
+      return "الميكروفون مستخدم حالياً من تطبيق آخر. سكّر أي تطبيق عم يستخدم المايك وحاول مرة ثانية.";
+    }
+    if (name === "SecurityError") {
+      return "المتصفح ما بيسمح بالمايكروفون بهالوضع. افتح الصفحة عبر Chrome مباشرة أو رابط آمن (HTTPS).";
+    }
+    if (name === "UnsupportedError") {
+      return "الميكروفون غير مدعوم في هذا المتصفح. افتح الصفحة في Google Chrome.";
+    }
+    return "ما قدرنا نشغّل الميكروفون. تأكد من السماح بإذن المايكروفون وحاول مرة ثانية.";
+  }
+
+  async function startMic() {
+    // Prepare/resume AudioContext immediately on user tap (important on Android Chrome)
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") await audioCtx.resume();
+      }
+    } catch (_) {}
+
+    try {
+      const stream = await requestMicStream();
+      updatePermUI("granted");
+      closePermModal();
+
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      micStream = stream;
+      sourceNode = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      sourceNode.connect(analyser);
+      audioBuf = new Float32Array(analyser.fftSize);
+
+      listening = true;
+      micBtn.classList.add("listening");
+      micBtnText.textContent = "إيقاف";
+      micDot.classList.add("on");
+      heardBadge.textContent = "🎤";
+      heardBadge.className = "heard-badge";
+
+      if (rafId) cancelAnimationFrame(rafId);
+      listenLoop();
+    } catch (err) {
+      const msg = explainMicError(err);
+      openPermModal(msg, true);
+    }
+  }
+
+  function stopMic() {
+    listening = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (sourceNode) {
+      try { sourceNode.disconnect(); } catch (_) {}
+      sourceNode = null;
+    }
+    if (micStream) {
+      micStream.getTracks().forEach(t => t.stop());
+      micStream = null;
+    }
+    micBtn.classList.remove("listening");
+    micBtnText.textContent = (micPermState === "denied" || micPermState === "prompt") ? "اسمح بالمايك" : "اسمع";
+    micDot.classList.remove("on", "hearing");
+    levelFill.style.width = "0%";
+    heardBadge.textContent = "--";
+    heardBadge.className = "heard-badge";
+  }
+
+  // ===== Render =====
+  function render() {
+    const song = SONGS[songIdx];
+    const total = song.notes.length;
+    const clampedIdx = Math.min(noteIdx, total);
+    const pct = Math.round((clampedIdx / total) * 100);
+    progressFill.style.width = pct + "%";
+
+    // Sequence strip: show 1 previous + current + next 3
+    stripEl.innerHTML = "";
+    const start = Math.max(0, noteIdx - 1);
+    const end = Math.min(total, noteIdx + 4);
+    for (let i = start; i < end; i++) {
+      const span = document.createElement("span");
+      span.className = "pill";
+      span.textContent = song.notes[i];
+      if (i < noteIdx) span.classList.add("done");
+      else if (i === noteIdx && !finished) span.classList.add("current");
+      else if (i === noteIdx + 1) span.classList.add("next-1");
+      stripEl.appendChild(span);
+    }
+
+    if (finished) {
+      const attempts = total + wrongCount;
+      const acc = attempts > 0 ? Math.round((total / attempts) * 100) : 100;
+      doneStat.textContent = "الدقة: " + acc + "%";
+      doneOverlay.classList.add("show");
+      stepBadge.textContent = total + " / " + total;
+      return;
+    }
+
+    doneOverlay.classList.remove("show");
+    const target = song.notes[noteIdx];
+    targetNoteEl.textContent = target;
+    stepBadge.textContent = (noteIdx + 1) + " / " + total;
+
+    const letter = noteLetter(target);
+    if (settings.showArabic) {
+      arabicNameEl.textContent = ARABIC_SOLFEGE[letter] || "";
+      arabicNameEl.style.display = "block";
+    } else {
+      arabicNameEl.style.display = "none";
+    }
+
+    if (!listening) {
+      heardBadge.textContent = "--";
+      heardBadge.className = "heard-badge";
+    } else if (!heardBadge.classList.contains("bad")) {
+      heardBadge.textContent = "🎤";
+      heardBadge.className = "heard-badge";
+    }
+  }
+
+  function applySettingsUI() {
+    toggleOctave.classList.toggle("on", settings.ignoreOctave);
+    toggleOctave.setAttribute("aria-checked", String(settings.ignoreOctave));
+    toggleArabic.classList.toggle("on", settings.showArabic);
+    toggleArabic.setAttribute("aria-checked", String(settings.showArabic));
+    toggleTestKeys.classList.toggle("on", settings.showTestKeys);
+    toggleTestKeys.setAttribute("aria-checked", String(settings.showTestKeys));
+    testKeysEl.classList.toggle("show", settings.showTestKeys);
+    sensSlider.value = String(settings.sensitivity);
+    sensLabel.textContent = SENS_LABELS[settings.sensitivity] || "متوسط";
+    render();
+  }
+
+  function resetSong() {
+    clearTimeout(advanceTimer);
+    clearTimeout(wrongTimer);
+    heroEl.classList.remove("state-correct", "state-wrong");
+    isAdvancing = false;
+    noteIdx = 0;
+    wrongCount = 0;
+    finished = false;
+    lastAcceptedNote = null;
+    lastWrongShown = "";
+    sawSilenceSinceAccept = true;
+    render();
+  }
+
+  // ===== Build Song Selector & Optional Test Keys =====
+  SONGS.forEach((s, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = s.name;
+    songSelect.appendChild(opt);
+  });
+
+  ["C4","D4","E4","F4","G4","A4","B4","C5"].forEach(n => {
+    const btn = document.createElement("button");
+    btn.className = "tkey";
+    btn.type = "button";
+    btn.textContent = n;
+    btn.addEventListener("click", () => {
+      playHintNote(n);
+      handleHeardNote(n, true);
+    });
+    testKeysEl.appendChild(btn);
+  });
+
+  // ===== Event Listeners =====
+  songSelect.addEventListener("change", () => {
+    songIdx = parseInt(songSelect.value, 10) || 0;
+    resetSong();
+  });
+
+  micBtn.addEventListener("click", () => {
+    if (listening) stopMic();
+    else startMic();
+  });
+
+  playNoteBtn.addEventListener("click", () => {
+    if (finished) return;
+    const target = SONGS[songIdx].notes[noteIdx];
+    if (target) playHintNote(target);
+  });
+
+  skipBtn.addEventListener("click", () => {
+    if (finished || isAdvancing) return;
+    noteIdx++;
+    if (noteIdx >= SONGS[songIdx].notes.length) finished = true;
+    render();
+  });
+
+  resetBtn.addEventListener("click", resetSong);
+  replayBtn.addEventListener("click", resetSong);
+
+  nextSongBtn.addEventListener("click", () => {
+    songIdx = (songIdx + 1) % SONGS.length;
+    songSelect.value = String(songIdx);
+    resetSong();
+  });
+
+  settingsBtn.addEventListener("click", () => {
+    settingsModal.classList.add("show");
+  });
+
+  closeSettingsBtn.addEventListener("click", () => {
+    settingsModal.classList.remove("show");
+  });
+
+  settingsModal.addEventListener("click", (e) => {
+    if (e.target === settingsModal) settingsModal.classList.remove("show");
+  });
+
+  toggleOctave.addEventListener("click", () => {
+    settings.ignoreOctave = !settings.ignoreOctave;
+    saveSettings();
+    applySettingsUI();
+  });
+
+  toggleArabic.addEventListener("click", () => {
+    settings.showArabic = !settings.showArabic;
+    saveSettings();
+    applySettingsUI();
+  });
+
+  toggleTestKeys.addEventListener("click", () => {
+    settings.showTestKeys = !settings.showTestKeys;
+    saveSettings();
+    applySettingsUI();
+  });
+
+  sensSlider.addEventListener("input", () => {
+    settings.sensitivity = parseInt(sensSlider.value, 10) || 3;
+    saveSettings();
+    sensLabel.textContent = SENS_LABELS[settings.sensitivity] || "متوسط";
+  });
+
+  closePermBtn.addEventListener("click", closePermModal);
+  permModal.addEventListener("click", (e) => {
+    if (e.target === permModal) closePermModal();
+  });
+
+  retryPermBtn.addEventListener("click", () => {
+    startMic();
+  });
+
+  reqPermFromSettingsBtn.addEventListener("click", () => {
+    settingsModal.classList.remove("show");
+    startMic();
+  });
+
+  enableKeysFallbackBtn.addEventListener("click", () => {
+    settings.showTestKeys = true;
+    saveSettings();
+    applySettingsUI();
+    closePermModal();
+    showToast("تم تفعيل أزرار التجربة");
+  });
+
+  // Init
+  applySettingsUI();
+  checkMicPermission();
+})();
+</script>
+</body>
+</html>
