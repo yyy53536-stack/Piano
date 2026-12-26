@@ -103,6 +103,12 @@
     color: var(--accent);
   }
 
+  .icon-btn.playing {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.2);
+    color: var(--amber);
+  }
+
   /* Progress bar */
   .progress-wrap {
     height: 4px;
@@ -247,7 +253,7 @@
 
   .target-note {
     direction: ltr;
-    font-size: clamp(3.6rem, 25vw, 7.6rem);
+    font-size: clamp(3.1rem, 22vw, 6.2rem);
     font-weight: 900;
     line-height: 0.95;
     letter-spacing: -0.04em;
@@ -316,6 +322,106 @@
     width: 0%;
     background: var(--accent);
     transition: width 0.06s linear;
+  }
+
+  /* Visual Mini Piano Guide (so eyes never get dizzy hunting keys) */
+  .piano-guide {
+    flex-shrink: 0;
+    width: 100%;
+    height: clamp(64px, 14vh, 92px);
+    background: #070a10;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    position: relative;
+    direction: ltr;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .piano-guide.hidden {
+    display: none;
+  }
+
+  .pkey-white {
+    flex: 1;
+    height: 100%;
+    background: #f1f5f9;
+    border: 1px solid #94a3b8;
+    border-radius: 0 0 6px 6px;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 4px;
+    transition: background 0.1s ease, box-shadow 0.1s ease;
+  }
+
+  .pkey-white .klbl {
+    font-size: clamp(0.54rem, 2.3vw, 0.68rem);
+    font-weight: 800;
+    color: #64748b;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .pkey-white.target {
+    background: #38bdf8;
+    border-color: #0284c7;
+    box-shadow: inset 0 -4px 0 rgba(2, 132, 199, 0.7), 0 0 12px rgba(56, 189, 248, 0.55);
+  }
+  .pkey-white.target .klbl { color: #082f49; }
+
+  .pkey-white.hit-ok {
+    background: #22c55e;
+    border-color: #15803d;
+  }
+  .pkey-white.hit-ok .klbl { color: #052e16; }
+
+  .pkey-white.hit-bad {
+    background: #ef4444;
+    border-color: #991b1b;
+  }
+  .pkey-white.hit-bad .klbl { color: #fff; }
+
+  .pkey-black {
+    position: absolute;
+    top: 4px;
+    height: 58%;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 0 0 5px 5px;
+    z-index: 3;
+    cursor: pointer;
+    transform: translateX(-50%);
+    transition: background 0.1s ease, box-shadow 0.1s ease;
+  }
+
+  .pkey-black.target {
+    background: #0ea5e9;
+    border-color: #7dd3fc;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+  }
+
+  .pkey-black.hit-ok {
+    background: #22c55e;
+    border-color: #86efac;
+  }
+
+  .pkey-black.hit-bad {
+    background: #ef4444;
+    border-color: #fca5a5;
+  }
+
+  .phrase-tag {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    font-size: clamp(0.62rem, 2.7vw, 0.74rem);
+    font-weight: 700;
+    color: var(--accent);
+    opacity: 0.9;
   }
 
   /* Optional compact test keys row (toggleable in settings) */
@@ -654,6 +760,11 @@
   <!-- Top Bar -->
   <div class="topbar">
     <select id="songSelect" class="song-select" aria-label="اختر الأغنية"></select>
+    <button id="demoPlayBtn" class="icon-btn" aria-label="سماع الأغنية كاملة" title="سماع الأغنية كاملة">
+      <svg id="demoPlayIcon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+      </svg>
+    </button>
     <button id="settingsBtn" class="icon-btn" aria-label="الإعدادات" title="الإعدادات">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"></circle>
@@ -694,6 +805,9 @@
     </div>
   </div>
 
+  <!-- Visual Mini Piano Guide -->
+  <div id="pianoGuide" class="piano-guide" aria-label="دليل المفاتيح"></div>
+
   <!-- Optional Test Keyboard (for silent testing / no-mic fallback) -->
   <div id="testKeys" class="test-keys"></div>
 
@@ -713,6 +827,13 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
         <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      </svg>
+    </button>
+
+    <button id="prevBtn" class="ctrl-btn" aria-label="السابق" title="السابق">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="19 20 9 12 19 4 19 20"></polygon>
+        <line x1="5" y1="19" x2="5" y2="5"></line>
       </svg>
     </button>
 
@@ -748,6 +869,11 @@
     <div class="setting-row">
       <span>تجاهل الرقم (مثال: C4 = C5)</span>
       <div id="toggleOctave" class="toggle" role="switch" aria-checked="false"></div>
+    </div>
+
+    <div class="setting-row">
+      <span>دليل مفاتيح البيانو تحت الحرف</span>
+      <div id="togglePianoGuide" class="toggle on" role="switch" aria-checked="true"></div>
     </div>
 
     <div class="setting-row">
@@ -804,72 +930,112 @@
 
 <script>
 (() => {
-  // ===== Data: Beginner & Sad Intermediate Melodies =====
+  // ===== Data: Viral Instagram Sad Piano Pieces (Longer & Recognizable) =====
   const SONGS = [
     {
-      id: "sad_kurd",
-      name: "حزين 1 - لحن كرد (متوسط)",
-      notes: ["A4","G4","F4","E4","F4","G4","A4","B4","C5","B4","A4","G4","F4","E4","D4","E4"]
+      id: "interstellar",
+      stepMs: 240,
+      name: "🔥 Interstellar - Cornfield Chase",
+      notes: [
+        "A4","E5","A4","E5","A4","E5","A4","E5",
+        "B4","E5","B4","E5","B4","E5","B4","E5",
+        "C5","E5","C5","E5","C5","E5","C5","E5",
+        "D5","E5","D5","E5","C5","E5","B4","E5",
+        "A4","E5","A4","E5","B4","E5","C5","E5",
+        "D5","E5","E5","A5","G5","E5","D5","C5","B4","A4"
+      ]
     },
     {
-      id: "sad_rain",
-      name: "حزين 2 - مطر الليل (متوسط)",
-      notes: ["A4","E5","D5","C5","B4","A4","G4","A4","E4","F4","G4","A4","G4","F4","E4","A4"]
+      id: "river",
+      stepMs: 280,
+      name: "🔥 River Flows in You (Yiruma)",
+      notes: [
+        "A5","G#5","A5","G#5","A5","E5","A5","D5",
+        "A4","C#5","A5","G#5","A5","G#5","A5","E5","A5","D5",
+        "A4","C#5","D5","E5","A5","G#5","A5","E5","A5","D5",
+        "C#5","B4","A4","B4","C#5","D5","E5","F#5","E5","D5","C#5","B4","A4",
+        "E4","A4","B4","C#5","D5","E5","C#5","B4","A4"
+      ]
+    },
+    {
+      id: "nuvole",
+      stepMs: 360,
+      name: "🔥 Nuvole Bianche (Einaudi)",
+      notes: [
+        "F4","A4","C5","F5","E5","D5","C5","A4",
+        "G4","B4","D5","F5","E5","D5","C5","G4",
+        "A4","C5","E5","A5","G5","F5","E5","C5",
+        "F4","A4","C5","D5","E5","D5","C5","A4",
+        "G4","A4","C5","F5","E5","D5","C5","B4","A4","G4","F4"
+      ]
+    },
+    {
+      id: "experience",
+      stepMs: 250,
+      name: "🔥 Experience (Einaudi)",
+      notes: [
+        "A4","C#5","E5","A5","E5","C#5","A4","C#5",
+        "B4","D5","F#5","B5","F#5","D5","B4","D5",
+        "C#5","E5","A5","E5","C#5","A4","G#4","B4",
+        "D5","F#5","E5","D5","C#5","B4","A4","E4",
+        "A4","C#5","E5","A5","G#5","F#5","E5","D5","C#5","B4","A4"
+      ]
+    },
+    {
+      id: "naruto",
+      stepMs: 380,
+      name: "😢 Sadness and Sorrow (Naruto)",
+      notes: [
+        "E5","B4","G4","A4","B4","E5","F#5","G5","F#5","E5","D5",
+        "C5","B4","A4","B4","E5","D5","C5","B4","A4","G4",
+        "E4","G4","A4","B4","D5","C5","B4","A4","G4","F#4","E4",
+        "E5","F#5","G5","A5","G5","F#5","E5","D5","E5"
+      ]
+    },
+    {
+      id: "elise_full",
+      stepMs: 270,
+      name: "😢 Für Elise (بيتهوفن - مطوّلة)",
+      notes: [
+        "E5","D#5","E5","D#5","E5","B4","D5","C5","A4",
+        "C4","E4","A4","B4","E4","G#4","B4","C5",
+        "E4","E5","D#5","E5","D#5","E5","B4","D5","C5","A4",
+        "C4","E4","A4","B4","E4","C5","B4","A4",
+        "B4","C5","D5","E5","G4","F5","E5","D5","F4","E5","D5","C5","E4","D5","C5","B4"
+      ]
+    },
+    {
+      id: "up_married",
+      stepMs: 320,
+      name: "😢 Married Life (Up - حزين)",
+      notes: [
+        "F4","A4","C5","E5","D5","C5","A4",
+        "F4","A4","C5","F5","E5","D5","B4",
+        "G4","B4","D5","F5","E5","D5","C5","A4",
+        "F4","A4","C5","G5","F5","E5","D5","C5","A4","G4","F4"
+      ]
     },
     {
       id: "sad_hijaz",
-      name: "حزين 3 - حجاز شرقي (G#4)",
-      notes: ["E4","F4","G#4","A4","B4","A4","G#4","F4","E4","A4","B4","C5","B4","A4","G#4","E4"]
-    },
-    {
-      id: "sad_elise",
-      name: "حزين 4 - فور إليز (بيتهوفن)",
-      notes: ["E5","D#5","E5","D#5","E5","B4","D5","C5","A4","C4","E4","A4","B4","E4","G#4","B4","C5"]
-    },
-    {
-      id: "sad_farewell",
-      name: "حزين 5 - لحن الوداع (أصعب)",
-      notes: ["E4","A4","B4","C5","B4","A4","G#4","A4","E4","F4","G#4","A4","B4","C5","D5","C5","B4","A4"]
-    },
-    {
-      id: "sad_whisper",
-      name: "حزين 6 - همسة حزن (نغمات بيضاء)",
-      notes: ["E4","A4","C5","B4","A4","G4","F4","E4","D4","F4","A4","G4","F4","E4","D4","C4","B3","A3"]
+      stepMs: 370,
+      name: "😢 لحن حجاز شرقي حزين",
+      notes: [
+        "E4","F4","G#4","A4","B4","C5","B4","A4","G#4","F4","E4",
+        "A4","B4","C5","D5","C5","B4","A4","G#4","F4","E4",
+        "E4","G#4","A4","B4","A4","G#4","F4","E4"
+      ]
     },
     {
       id: "twinkle",
-      name: "نجمة صغيرة (سهل)",
+      stepMs: 420,
+      name: "نجمة صغيرة (إحماء سهل)",
       notes: ["C4","C4","G4","G4","A4","A4","G4","F4","F4","E4","E4","D4","D4","C4"]
     },
     {
       id: "scale",
-      name: "سلم بسيط (سهل جداً)",
+      stepMs: 360,
+      name: "سلم بسيط (إحماء)",
       notes: ["C4","D4","E4","F4","G4","A4","B4","C5","C5","B4","A4","G4","F4","E4","D4","C4"]
-    },
-    {
-      id: "joy",
-      name: "نشيد الفرح (سهل)",
-      notes: ["E4","E4","F4","G4","G4","F4","E4","D4","C4","C4","D4","E4","E4","D4","D4"]
-    },
-    {
-      id: "bday",
-      name: "عيد ميلاد سعيد (سهل)",
-      notes: ["C4","C4","D4","C4","F4","E4","C4","C4","D4","C4","G4","F4"]
-    },
-    {
-      id: "mary",
-      name: "أغنية مريم (سهل)",
-      notes: ["E4","D4","C4","D4","E4","E4","E4","D4","D4","D4","E4","G4","G4"]
-    },
-    {
-      id: "jingle",
-      name: "جرس العيد (سهل)",
-      notes: ["E4","E4","E4","E4","E4","E4","E4","G4","C4","D4","E4","F4","F4","F4","F4","F4","E4","E4","E4","E4","D4","D4","E4","D4","G4"]
-    },
-    {
-      id: "frere",
-      name: "نغمة قصيرة مكررة (سهل)",
-      notes: ["C4","D4","E4","C4","C4","D4","E4","C4","E4","F4","G4","E4","F4","G4"]
     }
   ];
 
@@ -892,6 +1058,7 @@
   // ===== Settings (wrapped in try/catch for Canvas safety) =====
   let settings = {
     ignoreOctave: false,
+    showPianoGuide: true,
     showArabic: true,
     showTestKeys: false,
     sensitivity: 3 // 1 (less sensitive / higher threshold) to 5 (most sensitive)
@@ -915,6 +1082,8 @@
   let wrongCount = 0;
   let finished = false;
   let isAdvancing = false;
+  let isDemoPlaying = false;
+  let demoTimer = null;
   let advanceTimer = null;
   let wrongTimer = null;
   let toastTimer = null;
@@ -940,6 +1109,8 @@
 
   // ===== DOM Elements =====
   const songSelect = document.getElementById("songSelect");
+  const demoPlayBtn = document.getElementById("demoPlayBtn");
+  const demoPlayIcon = document.getElementById("demoPlayIcon");
   const stripEl = document.getElementById("strip");
   const progressFill = document.getElementById("progressFill");
   const heroEl = document.getElementById("hero");
@@ -956,7 +1127,10 @@
   const micBtn = document.getElementById("micBtn");
   const micBtnText = document.getElementById("micBtnText");
   const playNoteBtn = document.getElementById("playNoteBtn");
+  const prevBtn = document.getElementById("prevBtn");
   const skipBtn = document.getElementById("skipBtn");
+  const pianoGuideEl = document.getElementById("pianoGuide");
+  const togglePianoGuide = document.getElementById("togglePianoGuide");
   const resetBtn = document.getElementById("resetBtn");
   const testKeysEl = document.getElementById("testKeys");
   const settingsBtn = document.getElementById("settingsBtn");
@@ -988,6 +1162,97 @@
 
   function noteLetter(note) {
     return note.replace(/\d+$/, "");
+  }
+
+  function noteToMidi(note) {
+    const m = /^([A-G]#?)(\d)$/.exec(note);
+    if (!m) return 60;
+    return (parseInt(m[2], 10) + 1) * 12 + NOTE_NAMES.indexOf(m[1]);
+  }
+
+  function midiToNote(midi) {
+    const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+    const octave = Math.floor(midi / 12) - 1;
+    return name + octave;
+  }
+
+  function isBlackMidi(midi) {
+    return [1, 3, 6, 8, 10].includes(((midi % 12) + 12) % 12);
+  }
+
+  let flashWrongKey = null;
+  let flashWrongTimer = null;
+  let flashOkKey = null;
+
+  function renderPianoGuide(targetNote) {
+    if (!pianoGuideEl) return;
+    pianoGuideEl.classList.toggle("hidden", !settings.showPianoGuide);
+    if (!settings.showPianoGuide || !targetNote) return;
+
+    const targetMidi = noteToMidi(targetNote);
+    // Choose a clean 10-white-key range centered around targetMidi so keys stay big in a floating window
+    let startMidi = targetMidi - 6;
+    while (isBlackMidi(startMidi)) startMidi--;
+    if (startMidi < 48) startMidi = 48; // C3 floor
+
+    const whiteMidis = [];
+    let cur = startMidi;
+    while (whiteMidis.length < 10) {
+      if (!isBlackMidi(cur)) whiteMidis.push(cur);
+      cur++;
+    }
+    const endMidi = whiteMidis[whiteMidis.length - 1];
+
+    pianoGuideEl.innerHTML = "";
+
+    // Render white keys
+    whiteMidis.forEach((m) => {
+      const n = midiToNote(m);
+      const el = document.createElement("div");
+      el.className = "pkey-white";
+      if (settings.ignoreOctave ? noteLetter(n) === noteLetter(targetNote) : n === targetNote) {
+        el.classList.add("target");
+      }
+      if (flashOkKey && n === flashOkKey) el.classList.add("hit-ok");
+      if (flashWrongKey && n === flashWrongKey) el.classList.add("hit-bad");
+
+      const lbl = document.createElement("span");
+      lbl.className = "klbl";
+      lbl.textContent = (n.startsWith("C") || n === targetNote) ? n : noteLetter(n);
+      el.appendChild(lbl);
+
+      el.addEventListener("click", () => {
+        playHintNote(n);
+        handleHeardNote(n, true);
+      });
+      pianoGuideEl.appendChild(el);
+    });
+
+    // Render black keys positioned between adjacent white keys
+    const whiteCount = whiteMidis.length;
+    const whitePct = 100 / whiteCount;
+    for (let i = 0; i < whiteCount - 1; i++) {
+      const between = whiteMidis[i] + 1;
+      if (between <= endMidi && isBlackMidi(between)) {
+        const bn = midiToNote(between);
+        const bel = document.createElement("div");
+        bel.className = "pkey-black";
+        bel.style.left = ((i + 1) * whitePct) + "%";
+        bel.style.width = (whitePct * 0.64) + "%";
+        if (settings.ignoreOctave ? noteLetter(bn) === noteLetter(targetNote) : bn === targetNote) {
+          bel.classList.add("target");
+        }
+        if (flashOkKey && bn === flashOkKey) bel.classList.add("hit-ok");
+        if (flashWrongKey && bn === flashWrongKey) bel.classList.add("hit-bad");
+
+        bel.addEventListener("click", (e) => {
+          e.stopPropagation();
+          playHintNote(bn);
+          handleHeardNote(bn, true);
+        });
+        pianoGuideEl.appendChild(bel);
+      }
+    }
   }
 
   function freqToNoteInfo(freq) {
@@ -1053,6 +1318,77 @@
     } catch (_) {}
   }
 
+  function setDemoIcon(playing) {
+    if (!demoPlayIcon || !demoPlayBtn) return;
+    demoPlayBtn.classList.toggle("playing", playing);
+    if (playing) {
+      demoPlayIcon.innerHTML = '<rect x="6" y="5" width="12" height="14" rx="2"></rect>';
+      demoPlayBtn.setAttribute("aria-label", "إيقاف الاستماع");
+      demoPlayBtn.title = "إيقاف الاستماع";
+    } else {
+      demoPlayIcon.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+      demoPlayBtn.setAttribute("aria-label", "سماع الأغنية كاملة");
+      demoPlayBtn.title = "سماع الأغنية كاملة";
+    }
+  }
+
+  function stopDemo(resetToStart = false) {
+    if (demoTimer) {
+      clearTimeout(demoTimer);
+      demoTimer = null;
+    }
+    if (!isDemoPlaying) return;
+    isDemoPlaying = false;
+    flashOkKey = null;
+    heroEl.classList.remove("state-correct");
+    setDemoIcon(false);
+    if (resetToStart) {
+      noteIdx = 0;
+      finished = false;
+    }
+    render();
+  }
+
+  function startDemo() {
+    if (listening) stopMic();
+    clearTimeout(advanceTimer);
+    clearTimeout(wrongTimer);
+    isAdvancing = false;
+    finished = false;
+    heroEl.classList.remove("state-wrong", "state-correct");
+
+    const song = SONGS[songIdx];
+    const stepMs = song.stepMs || 320;
+    if (noteIdx >= song.notes.length) noteIdx = 0;
+
+    isDemoPlaying = true;
+    setDemoIcon(true);
+
+    const step = () => {
+      if (!isDemoPlaying) return;
+      const curSong = SONGS[songIdx];
+      if (noteIdx >= curSong.notes.length) {
+        stopDemo(true);
+        return;
+      }
+      const n = curSong.notes[noteIdx];
+      flashOkKey = n;
+      flashWrongKey = null;
+      render();
+      heardBadge.textContent = "🔊 " + n;
+      heardBadge.className = "heard-badge ok";
+      playHintNote(n);
+
+      demoTimer = setTimeout(() => {
+        if (!isDemoPlaying) return;
+        noteIdx++;
+        step();
+      }, stepMs);
+    };
+
+    step();
+  }
+
   // ===== Pitch Detection (Normalized Autocorrelation) =====
   function detectPitch(buf, sampleRate, minRms) {
     const n = buf.length;
@@ -1075,7 +1411,7 @@
     if (len < 128) return { freq: -1, rms };
 
     // Compute autocorrelation for valid piano lag range (approx 65Hz to 1600Hz)
-    const minLag = Math.max(2, Math.floor(sampleRate / 1600));
+    const minLag = Math.max(2, Math.floor(sampleRate / 2000));
     const maxLag = Math.min(len - 2, Math.floor(sampleRate / 65));
     const c = new Float32Array(maxLag + 2);
 
@@ -1151,6 +1487,9 @@
       heroEl.classList.remove("state-wrong");
       heroEl.classList.add("state-correct");
       heardBadge.textContent = detectedNote + " ✓";
+      flashOkKey = detectedNote;
+      flashWrongKey = null;
+      renderPianoGuide(target);
       heardBadge.className = "heard-badge ok";
 
       lastAcceptedNote = detectedNote;
@@ -1163,6 +1502,7 @@
       clearTimeout(advanceTimer);
       advanceTimer = setTimeout(() => {
         heroEl.classList.remove("state-correct");
+        flashOkKey = null;
         isAdvancing = false;
         noteIdx++;
         if (noteIdx >= song.notes.length) {
@@ -1189,6 +1529,14 @@
 
       heardBadge.textContent = detectedNote + " ✗";
       heardBadge.className = "heard-badge bad";
+
+      flashWrongKey = detectedNote;
+      renderPianoGuide(target);
+      clearTimeout(flashWrongTimer);
+      flashWrongTimer = setTimeout(() => {
+        flashWrongKey = null;
+        renderPianoGuide(SONGS[songIdx].notes[noteIdx]);
+      }, 420);
 
       clearTimeout(wrongTimer);
       wrongTimer = setTimeout(() => {
@@ -1340,6 +1688,7 @@
   }
 
   async function startMic() {
+    stopDemo(false);
     // Prepare/resume AudioContext immediately on user tap (important on Android Chrome)
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -1446,6 +1795,8 @@
       arabicNameEl.style.display = "none";
     }
 
+    renderPianoGuide(target);
+
     if (!listening) {
       heardBadge.textContent = "--";
       heardBadge.className = "heard-badge";
@@ -1458,6 +1809,8 @@
   function applySettingsUI() {
     toggleOctave.classList.toggle("on", settings.ignoreOctave);
     toggleOctave.setAttribute("aria-checked", String(settings.ignoreOctave));
+    togglePianoGuide.classList.toggle("on", settings.showPianoGuide);
+    togglePianoGuide.setAttribute("aria-checked", String(settings.showPianoGuide));
     toggleArabic.classList.toggle("on", settings.showArabic);
     toggleArabic.setAttribute("aria-checked", String(settings.showArabic));
     toggleTestKeys.classList.toggle("on", settings.showTestKeys);
@@ -1469,6 +1822,7 @@
   }
 
   function resetSong() {
+    stopDemo(false);
     clearTimeout(advanceTimer);
     clearTimeout(wrongTimer);
     heroEl.classList.remove("state-correct", "state-wrong");
@@ -1503,6 +1857,11 @@
   });
 
   // ===== Event Listeners =====
+  demoPlayBtn.addEventListener("click", () => {
+    if (isDemoPlaying) stopDemo(false);
+    else startDemo();
+  });
+
   songSelect.addEventListener("change", () => {
     songIdx = parseInt(songSelect.value, 10) || 0;
     resetSong();
@@ -1517,6 +1876,17 @@
     if (finished) return;
     const target = SONGS[songIdx].notes[noteIdx];
     if (target) playHintNote(target);
+  });
+
+  prevBtn.addEventListener("click", () => {
+    if (isAdvancing) return;
+    if (finished) {
+      finished = false;
+      noteIdx = Math.max(0, SONGS[songIdx].notes.length - 1);
+    } else if (noteIdx > 0) {
+      noteIdx--;
+    }
+    render();
   });
 
   skipBtn.addEventListener("click", () => {
@@ -1549,6 +1919,12 @@
 
   toggleOctave.addEventListener("click", () => {
     settings.ignoreOctave = !settings.ignoreOctave;
+    saveSettings();
+    applySettingsUI();
+  });
+
+  togglePianoGuide.addEventListener("click", () => {
+    settings.showPianoGuide = !settings.showPianoGuide;
     saveSettings();
     applySettingsUI();
   });
